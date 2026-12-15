@@ -51,7 +51,7 @@ public class AuthController {
 	// log in
 	public User login(String username, String password) {
 		// log in statement
-		String sql = "SELECT id, username, role FROM users + WHERE username = ? AND password = ? AND is_deleted = 0";
+		String sql = "SELECT id, username, role FROM users WHERE username = ? AND password = ? AND is_deleted = 0";
 		
 		try (Connection c = Database.getConnection();
 			 PreparedStatement ps = c.prepareStatement(sql)) {
@@ -64,14 +64,8 @@ public class AuthController {
 			}
 		} catch (SQLException e) {
 			e.printStackTrace();
-		}
+		}	
 		
 		return null; // if wrong username/password
-	}
-	
-	public static void main(String[] args) {
-	    AuthController a = new AuthController();
-	    System.out.println(a.register("waran", "1234", "STUDENT"));
-	    System.out.println(a.login("waran", "1234") != null);
 	}
 }
