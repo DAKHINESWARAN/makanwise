@@ -13,3 +13,14 @@ CREATE TABLE budgets (
     week_start_date DATE NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
+
+CREATE TABLE IF NOT EXISTS menu_items (
+    item_id INT AUTO_INCREMENT PRIMARY KEY,
+    vendor_id INT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    price DECIMAL(10, 2) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'Available',
+    is_deleted TINYINT(1) NOT NULL DEFAULT 0,
+    FOREIGN KEY (vendor_id) REFERENCES users(id) ON DELETE CASCADE
+);
