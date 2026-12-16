@@ -57,7 +57,7 @@ public class LoginPage extends JFrame {
 			new StudentDashboardPage().setVisible(true);
 		}
 		else {
-			new VendorDashboardPage().setVisible(true);
+			new VendorDashboardView().setVisible(true);
 		}
 		dispose();
 	}
