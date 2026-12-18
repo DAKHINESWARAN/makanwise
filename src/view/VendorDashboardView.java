@@ -24,7 +24,7 @@ public class VendorDashboardView extends JFrame {
         setLayout(new BorderLayout(10, 10));
 
         int vendorId = getLoggedInVendorId();
-        String username = (CurrentUser.getCurrentUser() != null) ? CurrentUser.getCurrentUser().getUsername() : "Vendor";
+        String username = (CurrentUser.getCurrentUser() != null) ? CurrentUser.getCurrentUser().getName() : "Vendor";
 
         // Top Panel: Welcome + Search
         JPanel topPanel = new JPanel(new BorderLayout());
@@ -104,7 +104,7 @@ public class VendorDashboardView extends JFrame {
             MenuItem selected = currentItems.get(row);
             int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "Delete "" + selected.getName() + ""?",
+                "Delete \"" + selected.getName() + "\"?",
                 "Confirm Delete",
                 JOptionPane.YES_NO_OPTION
             );
@@ -133,7 +133,7 @@ public class VendorDashboardView extends JFrame {
         });
 
         logoutBtn.addActionListener(e -> {
-            CurrentUser.setCurrentUser(null);
+            CurrentUser.logOut();
             new LoginPage().setVisible(true);
             dispose();
         });
