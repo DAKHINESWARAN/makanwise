@@ -24,3 +24,15 @@ CREATE TABLE IF NOT EXISTS menu_items (
     is_deleted TINYINT(1) NOT NULL DEFAULT 0,
     FOREIGN KEY (vendor_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS meal_logs (
+    log_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    item_id INT NOT NULL,
+    meal_name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    meal_date DATE NOT NULL,
+    is_deleted TINYINT(1) NOT NULL DEFAULT 0,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (item_id) REFERENCES menu_items(item_id)
+);

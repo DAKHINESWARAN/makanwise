@@ -16,10 +16,9 @@ public class StudentDashboardPage extends JFrame {
         welcome.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
 
         JButton budgetButton = new JButton("Set Weekly Budget");
-        JButton mealsButton = new JButton("Meals (coming soon)");
-        JButton rewardsButton = new JButton("Rewards & Reports (coming soon)");
+        JButton mealsButton = new JButton("Meals");        JButton rewardsButton = new JButton("Rewards & Reports (coming soon)");
         JButton logoutButton = new JButton("Log Out");
-        mealsButton.setEnabled(false);     // later M3 will do so set false first
+       
         rewardsButton.setEnabled(false);   // later M4 will do so set false first
 
         JPanel buttons = new JPanel(new GridLayout(0, 1, 10, 10));
@@ -36,6 +35,24 @@ public class StudentDashboardPage extends JFrame {
             new BudgetPage().setVisible(true);
             dispose();
         });
+        
+        mealsButton.addActionListener(e -> {
+
+            RecommendationView meals = new RecommendationView(
+                    CurrentUser.getCurrentUser().getId());
+
+            meals.addWindowListener(new java.awt.event.WindowAdapter() {
+
+                @Override
+                public void windowClosed(java.awt.event.WindowEvent e) {
+                    new StudentDashboardPage().setVisible(true);
+                }
+            });
+
+            meals.setVisible(true);
+            dispose();
+        });
+        
         logoutButton.addActionListener(e -> {
             CurrentUser.logOut();
             new LoginPage().setVisible(true);
