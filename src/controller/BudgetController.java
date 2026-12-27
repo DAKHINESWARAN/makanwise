@@ -25,7 +25,7 @@ public class BudgetController {
 			sql = "INSERT INTO budgets (weekly_amount, user_id, week_start_date) VALUES (?,?, ?)";
 		}
 		else {
-			sql = "UPDATE budget SET weekly_amount = ? WHERE user_id = ? AND week_start_date = ?";
+			sql = "UPDATE budgets SET weekly_amount = ? WHERE user_id = ? AND week_start_date = ?";
 		}
 		
 		try (Connection c = Database.getConnection();
