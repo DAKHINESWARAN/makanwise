@@ -15,6 +15,7 @@ import java.sql.Date;
 import model.Budget;
 import model.MealLog;
 
+
 public class MealController {
 
     public List<MenuItem> getRecommendedMeals(double perMealLimit)
@@ -207,5 +208,42 @@ public class MealController {
         }
 
         return logs;
+    }
+    
+    public boolean updateMealLog(int userId, int logId,
+            BigDecimal price, LocalDate mealDate) throws SQLException {
+
+        String sql = "UPDATE meal_logs "
+                + "SET price = ?, meal_date = ? "
+                + "WHERE log_id = ? AND user_id = ? "
+                + "AND is_deleted = 0";
+
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setBigDecimal(1, price);
+            ps.setDate(2, Date.valueOf(mealDate));
+            ps.setInt(3, logId);
+            ps.setInt(4, userId);
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+    
+    public boolean deleteMealLog(int userId, int logId)
+            throws SQLException {
+
+        String sql = "UPDATE meal_logs SET is_deleted = 1 "
+                + "WHERE log_id = ? AND user_id = ? "
+                + "AND is_deleted = 0";
+
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setInt(1, logId);
+            ps.setInt(2, userId);
+
+            return ps.executeUpdate() > 0;
+        }
     }
 }
