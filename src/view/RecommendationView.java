@@ -85,7 +85,17 @@ public class RecommendationView extends JFrame {
 
         JPanel bottomPanel = new JPanel(new FlowLayout());
 
+        JButton historyButton = new JButton("Meal History");
+
+        historyButton.addActionListener(e -> {
+
+            new MealLogView(this, userId).setVisible(true);
+
+            loadMeals();
+        });
+
         bottomPanel.add(logButton);
+        bottomPanel.add(historyButton);
         bottomPanel.add(closeButton);
 
         add(bottomPanel, BorderLayout.SOUTH);

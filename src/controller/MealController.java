@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.sql.Date;
 import model.Budget;
+import model.MealLog;
 
 public class MealController {
 
@@ -171,5 +172,40 @@ public class MealController {
 
         return mealLimit.min(dailyRemaining)
                 .min(weeklyRemaining).max(BigDecimal.ZERO);
+    }
+    
+    public List<MealLog> getMealLogs(int userId) throws SQLException {
+
+        List<MealLog> logs = new ArrayList<>();
+
+        String sql = "SELECT * FROM meal_logs "
+                + "WHERE user_id = ? AND is_deleted = 0 "
+                + "ORDER BY meal_date DESC, log_id DESC";
+
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+
+                    MealLog log = new MealLog(
+                            rs.getInt("log_id"),
+                            rs.getInt("user_id"),
+                            rs.getInt("item_id"),
+                            rs.getString("meal_name"),
+                            rs.getBigDecimal("price"),
+                            rs.getDate("meal_date").toLocalDate(),
+                            rs.getBoolean("is_deleted")
+                    );
+
+                    logs.add(log);
+                }
+            }
+        }
+
+        return logs;
     }
 }
