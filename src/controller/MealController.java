@@ -9,6 +9,10 @@ import java.util.List;
 
 import model.MenuItem;
 import util.Database;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.sql.Date;
+import model.Budget;
 
 public class MealController {
 
@@ -81,5 +85,91 @@ public class MealController {
         }
 
         return categories;
+    }
+    
+    public boolean logMeal(int userId, int itemId, String mealName,
+            BigDecimal price, LocalDate mealDate) throws SQLException {
+
+        String sql = "INSERT INTO meal_logs "
+                + "(user_id, item_id, meal_name, price, meal_date) "
+                + "SELECT ?, item_id, name, price, ? FROM menu_items "
+                + "WHERE item_id = ? AND is_deleted = 0 "
+                + "AND status = 'Available' "
+                + "AND name = ? AND price = ?";
+
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ps.setDate(2, Date.valueOf(mealDate));
+            ps.setInt(3, itemId);
+            ps.setString(4, mealName);
+            ps.setBigDecimal(5, price);
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+    
+    public BigDecimal getSpentBetween(int userId, LocalDate startDate,
+            LocalDate endDate) throws SQLException {
+
+        String sql = "SELECT COALESCE(SUM(price), 0) AS total "
+                + "FROM meal_logs "
+                + "WHERE user_id = ? AND is_deleted = 0 "
+                + "AND meal_date BETWEEN ? AND ?";
+
+        try (Connection c = Database.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ps.setDate(2, Date.valueOf(startDate));
+            ps.setDate(3, Date.valueOf(endDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getBigDecimal("total");
+                }
+            }
+        }
+
+        return BigDecimal.ZERO;
+    }
+    
+    public BigDecimal getDailyRemaining(Budget budget)
+            throws SQLException {
+
+        BigDecimal dailyLimit = BigDecimal.valueOf(
+                budget.getWeeklyAmount()).divide(
+                BigDecimal.valueOf(7), 2,
+                java.math.RoundingMode.DOWN);
+
+        LocalDate today = LocalDate.now();
+
+        return dailyLimit.subtract(
+                getSpentBetween(budget.getUserId(), today, today));
+    }
+
+    public BigDecimal getWeeklyRemaining(Budget budget)
+            throws SQLException {
+
+        LocalDate start = budget.getWeekStartDate();
+        LocalDate end = start.plusDays(6);
+
+        return BigDecimal.valueOf(budget.getWeeklyAmount())
+                .subtract(getSpentBetween(
+                        budget.getUserId(), start, end));
+    }
+
+    public BigDecimal getAffordableMealLimit(Budget budget,
+            BigDecimal dailyRemaining, BigDecimal weeklyRemaining) {
+
+        BigDecimal mealLimit = BigDecimal.valueOf(
+                budget.getWeeklyAmount()).divide(
+                BigDecimal.valueOf(21), 2,
+                java.math.RoundingMode.DOWN);
+
+        return mealLimit.min(dailyRemaining)
+                .min(weeklyRemaining).max(BigDecimal.ZERO);
     }
 }

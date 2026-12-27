@@ -11,6 +11,8 @@ import controller.MealController;
 import controller.BudgetController;
 import model.Budget;
 import model.MenuItem;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public class RecommendationView extends JFrame {
 
@@ -23,6 +25,7 @@ public class RecommendationView extends JFrame {
     private JComboBox<String> categoryBox;
     private JCheckBox overLimitBox;
     private DefaultTableModel tableModel;
+    private JTable mealTable;
 
     public RecommendationView(int userId) {
 
@@ -69,16 +72,23 @@ public class RecommendationView extends JFrame {
             }
         };
 
-        JTable mealTable = new JTable(tableModel);
-
+        mealTable = new JTable(tableModel);
+        mealTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(topPanel, BorderLayout.NORTH);
         add(new JScrollPane(mealTable), BorderLayout.CENTER);
 
         JButton closeButton = new JButton("Close");
         closeButton.addActionListener(e -> dispose());
 
-        add(closeButton, BorderLayout.SOUTH);
+        JButton logButton = new JButton("Log Meal");
+        logButton.addActionListener(e -> logSelectedMeal());
 
+        JPanel bottomPanel = new JPanel(new FlowLayout());
+
+        bottomPanel.add(logButton);
+        bottomPanel.add(closeButton);
+
+        add(bottomPanel, BorderLayout.SOUTH);
         loadCategories();
 
         searchButton.addActionListener(e -> loadMeals());
@@ -114,40 +124,121 @@ public class RecommendationView extends JFrame {
             return;
         }
 
-        double perMealLimit = budgetController.calculatePerMealLimit(
-                budget.getWeeklyAmount());
-
-        limitLabel.setText(String.format(
-                "Per-meal limit: RM%.2f", perMealLimit));
-
         String search = searchField.getText().trim();
         String category = (String) categoryBox.getSelectedItem();
         boolean showOverLimit = overLimitBox.isSelected();
 
         try {
+
+            BigDecimal dailyRemaining =
+                    mealController.getDailyRemaining(budget);
+
+            BigDecimal weeklyRemaining =
+                    mealController.getWeeklyRemaining(budget);
+
+            BigDecimal perMealLimit =
+                    mealController.getAffordableMealLimit(
+                            budget, dailyRemaining, weeklyRemaining);
+
+            limitLabel.setText(String.format(
+                    "Per-meal limit: RM%.2f | Today remaining: RM%.2f"
+                    + " | Week remaining: RM%.2f",
+                    perMealLimit, dailyRemaining, weeklyRemaining));
+
             for (MenuItem meal : mealController.getRecommendedMeals(
-                    perMealLimit, search, category, showOverLimit)) {
+                    perMealLimit.doubleValue(), search,
+                    category, showOverLimit)) {
 
-                String status;
+                BigDecimal price = BigDecimal.valueOf(meal.getPrice())
+                        .setScale(2, java.math.RoundingMode.HALF_UP);
 
-                if (meal.getPrice() > perMealLimit) {
-                    status = "Over Limit";
-                } else {
-                    status = "Within Limit";
-                }
+                String status = price.compareTo(perMealLimit) > 0
+                        ? "Over Limit" : "Within Limit";
 
                 tableModel.addRow(new Object[] {
                         meal.getItemId(),
                         meal.getName(),
                         meal.getCategory(),
-                        String.format("%.2f", meal.getPrice()),
+                        price,
                         status
                 });
             }
 
         } catch (SQLException e) {
+
             JOptionPane.showMessageDialog(this,
                     "Unable to load meals.");
+
+            e.printStackTrace();
+        }
+    }
+    
+    private void logSelectedMeal() {
+
+        int row = mealTable.getSelectedRow();
+
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this,
+                    "Please select a meal first.");
+            return;
+        }
+
+        int itemId = (int) tableModel.getValueAt(row, 0);
+        String mealName = (String) tableModel.getValueAt(row, 1);
+        BigDecimal price = (BigDecimal) tableModel.getValueAt(row, 3);
+
+        Budget budget = budgetController.getCurrentBudget(userId);
+
+        if (budget == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Please set your weekly budget first.");
+            return;
+        }
+
+        try {
+
+            BigDecimal dailyRemaining =
+                    mealController.getDailyRemaining(budget);
+
+            BigDecimal weeklyRemaining =
+                    mealController.getWeeklyRemaining(budget);
+
+            BigDecimal limit =
+                    mealController.getAffordableMealLimit(
+                            budget, dailyRemaining, weeklyRemaining);
+
+            if (price.compareTo(limit) > 0) {
+
+                int confirm = JOptionPane.showConfirmDialog(this,
+                        "This meal exceeds your current budget limit."
+                        + "\nDo you still want to log this meal?",
+                        "Budget Warning",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
+
+                if (confirm != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
+
+            boolean saved = mealController.logMeal(
+                    userId, itemId, mealName, price, LocalDate.now());
+
+            if (saved) {
+                JOptionPane.showMessageDialog(this,
+                        "Meal logged successfully!");
+            } else {
+                JOptionPane.showMessageDialog(this,
+                        "Meal information has changed or is unavailable.");
+            }
+
+            loadMeals();
+
+        } catch (SQLException e) {
+
+            JOptionPane.showMessageDialog(this,
+                    "Unable to log meal.");
+
             e.printStackTrace();
         }
     }
