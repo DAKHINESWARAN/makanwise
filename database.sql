@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS meal_logs (
     is_deleted TINYINT(1) NOT NULL DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (item_id) REFERENCES menu_items(item_id)
+<<<<<<< HEAD
 );
 
 CREATE TABLE IF NOT EXISTS rewards (
@@ -44,4 +45,6 @@ CREATE TABLE IF NOT EXISTS rewards (
     streak INT NOT NULL DEFAULT 0,
     last_date DATE NULL,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+=======
+>>>>>>> 9701c620f8c150209c4153efe457b611bac3bf8c
 );
